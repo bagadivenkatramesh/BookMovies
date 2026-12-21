@@ -2,7 +2,6 @@ package com.example.BookMovies.Controller;
 
 import com.example.BookMovies.DTO.MovieDTO;
 import com.example.BookMovies.DTO.MovieResponseDTO;
-import com.example.BookMovies.Entity.Movie;
 import com.example.BookMovies.Service.MovieService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
