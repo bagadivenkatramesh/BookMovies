@@ -9,7 +9,6 @@ import java.time.LocalDateTime;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -52,7 +51,6 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    // NEW
     @ExceptionHandler(InvalidBookingException.class)
     public ResponseEntity<ApiError> handleInvalidBooking(
             InvalidBookingException exception) {
@@ -65,7 +63,6 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    // NEW
     @ExceptionHandler(SeatUnavailableException.class)
     public ResponseEntity<ApiError> handleSeatUnavailable(
             SeatUnavailableException exception) {
@@ -78,7 +75,6 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    // NEW
     @ExceptionHandler(InvalidBookingStateException.class)
     public ResponseEntity<ApiError> handleInvalidBookingState(
             InvalidBookingStateException exception) {

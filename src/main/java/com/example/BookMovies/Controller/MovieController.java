@@ -7,13 +7,15 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/movie")
@@ -30,23 +32,66 @@ public class MovieController {
     }
 
     @GetMapping("/get_all_movies")
-    public ResponseEntity<List<MovieResponseDTO>> getAllMovies(){
-        return ResponseEntity.ok(movieService.getAllMovies());
+    public ResponseEntity<Page<MovieResponseDTO>> getAllMovies(
+            @PageableDefault(
+                    size = 10,
+                    sort = "name",
+                    direction = Sort.Direction.ASC
+            ) Pageable pageable){
+        return ResponseEntity.ok(movieService.getAllMovies(pageable));
     }
 
     @GetMapping("/get_movies_by_genre")
-    public ResponseEntity<List<MovieResponseDTO>> getMoviesByGenre(@NotBlank(message = "genre is required.") @RequestParam String genre){
-        return ResponseEntity.ok(movieService.getMoviesByGenre(genre));
+    public ResponseEntity<Page<MovieResponseDTO>> getMoviesByGenre(@NotBlank(message = "genre is required.") @RequestParam String genre,
+                                                                   @PageableDefault(
+                                                                           size = 10,
+                                                                           sort = "name",
+                                                                           direction = Sort.Direction.ASC
+                                                                   ) Pageable pageable){
+        return ResponseEntity.ok(movieService.getMoviesByGenre(genre, pageable));
     }
 
     @GetMapping("/get_movies_by_language")
-    public ResponseEntity<List<MovieResponseDTO>> getMoviesByLanguage(@NotBlank(message = "language is required.") @RequestParam String language){
-        return ResponseEntity.ok(movieService.getMoviesByLanguage(language));
+    public ResponseEntity<Page<MovieResponseDTO>> getMoviesByLanguage(@NotBlank(message = "language is required.") @RequestParam String language,
+                                                                      @PageableDefault(
+                                                                              size = 10,
+                                                                              sort = "name",
+                                                                              direction = Sort.Direction.ASC
+                                                                      ) Pageable pageable){
+        return ResponseEntity.ok(movieService.getMoviesByLanguage(language, pageable));
     }
 
     @GetMapping("/get_movie_by_title")
-    public ResponseEntity<MovieResponseDTO> getMovieByTitle(@NotBlank(message = "title is required.") @RequestParam String title){
-        return ResponseEntity.ok(movieService.getMovieByTitle(title));
+    public ResponseEntity<Page<MovieResponseDTO>> getMovieByTitle(@NotBlank(message = "title is required.") @RequestParam String title,
+                                                                  @PageableDefault(
+                                                                          size = 10,
+                                                                          sort = "name",
+                                                                          direction = Sort.Direction.ASC
+                                                                  ) Pageable pageable){
+        return ResponseEntity.ok(movieService.getMovieByTitle(title, pageable));
+    }
+
+    // Unified endpoint: search + filtering + pagination + sorting
+    @GetMapping("/browse")
+    public ResponseEntity<Page<MovieResponseDTO>> browseMovies(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String genre,
+            @RequestParam(required = false) String language,
+
+            @PageableDefault(
+                    size = 10,
+                    sort = "name",
+                    direction = Sort.Direction.ASC
+            ) Pageable pageable) {
+
+        return ResponseEntity.ok(
+                movieService.getMovies(
+                        keyword,
+                        genre,
+                        language,
+                        pageable
+                )
+        );
     }
 
     @GetMapping("/get_movie_by_id/{id}")

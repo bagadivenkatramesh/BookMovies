@@ -6,9 +6,10 @@ import com.example.BookMovies.Entity.Movie;
 import com.example.BookMovies.Exception.ResourceNotFoundException;
 import com.example.BookMovies.Repository.MovieRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -31,81 +32,52 @@ public class MovieService {
         return "Movie created successfully";
     }
 
-    public List<MovieResponseDTO> getAllMovies() {
-        List<Movie> movies = movieRepository.findAll();
-        return movies.stream().map(movie -> new MovieResponseDTO(
-                movie.getId(),
-                movie.getName(),
-                movie.getDescription(),
-                movie.getGenre(),
-                movie.getLanguage(),
-                movie.getReleaseDate(),
-                movie.getDuration(),
-                movie.getPosterUrl()
-        )).toList();
+    public Page<MovieResponseDTO> getAllMovies(Pageable pageable) {
+        Page<Movie> movies = movieRepository.findAll(pageable);
+        return movies.map(this::convertToDTO);
     }
 
-    public List<MovieResponseDTO> getMoviesByGenre(String genre){
-        List<Movie> movies = movieRepository.findByGenre(genre);
-        return movies.stream().map(movie -> new MovieResponseDTO(
-                movie.getId(),
-                movie.getName(),
-                movie.getDescription(),
-                movie.getGenre(),
-                movie.getLanguage(),
-                movie.getReleaseDate(),
-                movie.getDuration(),
-                movie.getPosterUrl()
-        )).toList();
+    public Page<MovieResponseDTO> getMoviesByGenre(String genre, Pageable pageable){
+        Page<Movie> movies = movieRepository.findByGenreIgnoreCase(genre, pageable);
+        return movies.map(this::convertToDTO);
     }
 
-    public List<MovieResponseDTO> getMoviesByLanguage(String language){
-        List<Movie> movies = movieRepository.findByLanguage(language);
-        return movies.stream().map(movie -> new MovieResponseDTO(
-                movie.getId(),
-                movie.getName(),
-                movie.getDescription(),
-                movie.getGenre(),
-                movie.getLanguage(),
-                movie.getReleaseDate(),
-                movie.getDuration(),
-                movie.getPosterUrl()
-        )).toList();
+    public Page<MovieResponseDTO> getMoviesByLanguage(String language, Pageable pageable){
+        Page<Movie> movies = movieRepository.findByLanguageIgnoreCase(language, pageable);
+        return movies.map(this::convertToDTO);
     }
 
     public MovieResponseDTO getMovieById(Long id){
         Movie movie = movieRepository.findById(id).orElseThrow(
                 ()->new ResourceNotFoundException("No movie with the id:"+id+" found.")
         );
-        return new MovieResponseDTO(
-                movie.getId(),
-                movie.getName(),
-                movie.getDescription(),
-                movie.getGenre(),
-                movie.getLanguage(),
-                movie.getReleaseDate(),
-                movie.getDuration(),
-                movie.getPosterUrl()
-        );
+        return convertToDTO(movie);
     }
 
-    public MovieResponseDTO getMovieByTitle(String name){
-        Optional<Movie> movieOptional = movieRepository.findByName(name);
-        if(movieOptional.isPresent()){
-            Movie movie = movieOptional.get();
-            return new MovieResponseDTO(
-                    movie.getId(),
-                    movie.getName(),
-                    movie.getDescription(),
-                    movie.getGenre(),
-                    movie.getLanguage(),
-                    movie.getReleaseDate(),
-                    movie.getDuration(),
-                    movie.getPosterUrl()
-            );
-        }else{
-            throw new ResourceNotFoundException("No movie found for the name "+name);
-        }
+    public Page<MovieResponseDTO> getMovieByTitle(String name, Pageable pageable){
+        Page<Movie> movies = movieRepository.findByNameContainingIgnoreCase(name, pageable);
+        return movies.map(this::convertToDTO);
+    }
+
+    // Combined search, filtering, pagination and sorting
+    public Page<MovieResponseDTO> getMovies(
+            String keyword,
+            String genre,
+            String language,
+            Pageable pageable) {
+
+        // Convert blank parameters to null
+        keyword = normalizeParameter(keyword);
+        genre = normalizeParameter(genre);
+        language = normalizeParameter(language);
+
+        Page<Movie> movies = movieRepository.findMoviesByFilters(
+                keyword,
+                genre,
+                language,
+                pageable
+        );
+        return movies.map(this::convertToDTO);
     }
 
     public String updateMovie(Long id, MovieDTO movieDto){
@@ -128,5 +100,27 @@ public class MovieService {
 
     public void deleteMovie(Long id){
         movieRepository.deleteById(id);
+    }
+
+    //helper method
+    private MovieResponseDTO convertToDTO(Movie movie) {
+        return new MovieResponseDTO(
+                movie.getId(),
+                movie.getName(),
+                movie.getDescription(),
+                movie.getGenre(),
+                movie.getLanguage(),
+                movie.getReleaseDate(),
+                movie.getDuration(),
+                movie.getPosterUrl()
+        );
+    }
+
+    //helper method
+    private String normalizeParameter(String parameter) {
+        if (parameter == null || parameter.isBlank()) {
+            return null;
+        }
+        return parameter.trim();
     }
 }
